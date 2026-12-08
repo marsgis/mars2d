@@ -37,6 +37,50 @@ Mars2D 的版本号由三段组成。以 **v3.2.1** 为例：**主版本号为 3
 
 ## 4. 更新日志
 
+## 3.5.5 - 2026-12-08
+
+#### 新增 ⚡
+- 新增 [Map.templateValues](http://mars2d.cn/api/Map.html#templateValues) 配置模板：地图配置里的字符串可写 `{server_origin}` 这类占位符，在创建地图与 [setOptions](http://mars2d.cn/api/Map.html#setOptions) 时统一替换；图层可用自己的 `templateValues` 覆盖，未匹配的占位符（瓦片 `{z}`、弹窗 `{name}` 等）保持原样。[LayerUtil.create](http://mars2d.cn/api/LayerUtil.html#.create) 的第二个参数与 [GroupLayer](http://mars2d.cn/api/GroupLayer.html) 的子图层同样支持（示例：[根据配置文件创建地图](http://mars2d.cn/example-editor.html?id=map/create/json)）。
+- 新增 [Util.registerModule(namespace, members)](http://mars2d.cn/api/Util.html#.registerModule)，插件包用它把类注册到 `mars2d.layer`、`mars2d.graphic` 等命名空间；命名空间不可扩展（ESM 的顶层 `mars2d`）时抛出明确错误。
+- [WfsLayer](http://mars2d.cn/api/WfsLayer.html) 新增 `requestMethod: "GET"`，把 DescribeFeatureType、GetFeature 参数放入查询字符串，支持带 token 的 WFS 地址与 WFS 2.0 的 `typeNames`、`count`、FES 过滤条件；默认仍为 POST XML（示例：[OGC WFS服务](http://mars2d.cn/example-editor.html?id=layer-graphic/wfs/ogc-wfs)）。
+- [QueryGeoServer](http://mars2d.cn/api/QueryGeoServer.html#query) 支持 `version: "2.0.0"` 查询：使用 `typeNames`、`count` 和 FES 2.0 过滤，空间范围改用 `gml:exterior`、`gml:posList` 并声明 `CRS:84`（经度在前）（示例：[GeoServer矢量服务查询(OGC WFS)](http://mars2d.cn/example-editor.html?id=query/geoserver)）。
+- [WmtsLayer](http://mars2d.cn/api/WmtsLayer.html) 支持 RESTful 瓦片地址：`url` 中可使用 `{style}`、`{tilematrixset}`、`{tilematrix}`、`{tilerow}`、`{tilecol}`（大小写不限）直接生成瓦片地址，不再拼接 KVP 参数（示例：[OGC WMTS服务](http://mars2d.cn/example-editor.html?id=layer-tile/type/wmts)）。
+- [ArcGisDynamicLayer](http://mars2d.cn/api/ArcGisDynamicLayer.html) 新增 `identifyGeometryFormat: "xy"`，点选查询时把几何坐标发成 `经度,纬度` 的逗号分隔字符串，适配要求该格式的 ArcGIS 服务（示例：[ArcGIS MapServer动态服务](http://mars2d.cn/example-editor.html?id=layer-graphic/wfs/arcgis-dynamic)）。
+- [GeoJsonLayer.load](http://mars2d.cn/api/GeoJsonLayer.html#load) 新增 `clear` 参数（默认 `true` 替换已有图形，`false` 追加），便于分批加载同一图层数据（示例：[GeoJson数据](http://mars2d.cn/example-editor.html?id=layer-graphic/file/geojson)）。
+- [Convert3DUtil.convertGraphicLayer](http://mars2d.cn/api/Convert3DUtil.html#.convertGraphicLayer) 支持 `group` 嵌套、`instances` 合并图元与隐藏组，新增 `circleC`、`rectangleC` 类型；矩形按两个对角控制点展开四角并支持 `rotation`、`rotationDegree`，跨 180° 经线时保持连续。
+- [Convert3DUtil.convertLayer](http://mars2d.cn/api/Convert3DUtil.html#.convertLayer) 转换 geojson 图层时补上 `symbol.styleOptions` 静态样式与 `symbol.styleFieldOptions` 分类样式；TMS 仅接受含 `{z}`、`{x}`、`{y}` 的瓦片模板，目录型服务返回 `null` 并告警。
+
+#### 优化 💪
+- [CanvasMarkerLayer](http://mars2d.cn/api/CanvasMarkerLayer.html)：逐点或批量添加标记的绘制合并到下一帧执行一次，图标按 URL 缓存并在加载完成后统一重绘；`show` 切换复用原画布与数据，不再销毁重建（示例：[CanvesMarker大数据点图层](http://mars2d.cn/example-editor.html?id=layer-graphic/basis/canvas-marker)）。
+- 天地图图层与 POI、路径规划查询在未配置 token 时按服务去重提示，底图多个子图层或多次查询只输出一次告警，且不阻断对象创建，鉴权错误由服务方返回。
+
+#### 修复 🔧
+- [GraphicLayer](http://mars2d.cn/api/GraphicLayer.html)：[loadJSON](http://mars2d.cn/api/GraphicLayer.html#loadJSON)、[loadGeoJSON](http://mars2d.cn/api/GraphicLayer.html#loadGeoJSON) 在格式错误或回调抛错时不再先清空已有图形，整批图形构造成功后才替换或追加；格式错误时整批不导入并提示，单个无法创建的图形会被跳过（示例：[GeoJson数据](http://mars2d.cn/example-editor.html?id=layer-graphic/file/geojson)）。
+- [GraphicLayer](http://mars2d.cn/api/GraphicLayer.html)：同一个图形不能同时属于两个图层，重复添加到其他图层时忽略并告警；移除正在编辑的图形会自动结束编辑，移除其他图形不再打断当前编辑；[addGraphic](http://mars2d.cn/api/GraphicLayer.html#addGraphic)、[removeGraphic](http://mars2d.cn/api/GraphicLayer.html#removeGraphic) 事件改在图层成员与地图状态更新后触发（示例：[graphic 矢量数据图层](http://mars2d.cn/example-editor.html?id=layer-graphic/basis/graphicLayer)）。
+- [GraphicLayer.getGraphicById](http://mars2d.cn/api/GraphicLayer.html#getGraphicById) 优先返回业务 id 匹配的图形，其次 `attr.id`，最后才是 Leaflet 内部编号；[destroy](http://mars2d.cn/api/GraphicLayer.html#destroy) 先清空图层内的矢量对象再移除图层，销毁后不再持有图形引用。
+- [GeoJsonLayer](http://mars2d.cn/api/GeoJsonLayer.html)：`url` 请求失败或返回无效数据时保留上一次成功加载的图形；图层移除后不再写回旧请求结果，隐藏后重新显示会重新加载；开启 `mask` 时追加数据会合并遮罩范围，而不是覆盖为最后一次的范围（示例：[绘制反选遮罩层](http://mars2d.cn/example-editor.html?id=layer-tile/manage/mask)、[GeoJson数据](http://mars2d.cn/example-editor.html?id=layer-graphic/file/geojson)）。
+- [CanvasMarkerLayer](http://mars2d.cn/api/CanvasMarkerLayer.html)：重复添加同一标记、移除后重新添加、隐藏后切换地图不再丢失或错位；图片未加载完成时不响应点击与悬停，加载完成后自动重绘；[clear](http://mars2d.cn/api/CanvasMarkerLayer.html#clear)、[remove](http://mars2d.cn/api/CanvasMarkerLayer.html#remove) 会释放提示框、图片缓存与碰撞索引（示例：[CanvesMarker大数据点图层](http://mars2d.cn/example-editor.html?id=layer-graphic/basis/canvas-marker)）。
+- [WmtsLayer](http://mars2d.cn/api/WmtsLayer.html)：KVP 请求的 `width`、`height` 改为按实际 `tileSize` 输出，非正方形瓦片（如 256×512）不再固定为 256 而被服务端拒绝（示例：[OGC WMTS服务](http://mars2d.cn/example-editor.html?id=layer-tile/type/wmts)）。
+- [WfsLayer](http://mars2d.cn/api/WfsLayer.html)：`typeNS` 为空时不再拼出前导冒号的图层名（`:图层名`），可直接请求无命名空间的 WFS 图层（示例：[OGC WFS服务](http://mars2d.cn/example-editor.html?id=layer-graphic/wfs/ogc-wfs)）。
+- [TdtLayer](http://mars2d.cn/api/TdtLayer.html)：`key` 支持单个字符串，此前传字符串会被拆成单个字符导致鉴权失败（示例：[天地图](http://mars2d.cn/example-editor.html?id=layer-tile/online/tdt)）。
+- [QueryPOI](http://mars2d.cn/api/QueryPOI.html)、[QueryRoute](http://mars2d.cn/api/QueryRoute.html)：[setOptions](http://mars2d.cn/api/QueryPOI.html#setOptions) 只更新 `key` 等部分参数时继续使用原来的 `service`，不再回退到高德（示例：[POI点查询](http://mars2d.cn/example-editor.html?id=query/poi)、[路径规划查询](http://mars2d.cn/example-editor.html?id=query/route)）。
+- [QueryPOI](http://mars2d.cn/api/QueryPOI.html)、[QueryRoute](http://mars2d.cn/api/QueryRoute.html)：服务返回空响应时按请求失败处理，Promise reject 并调用 `error` 回调，不再把空数据当成功传给 `success`。
+
+#### 弃用 & API重构 🔒
+- 移除 `mars2d.Token` 模块与 [Map](http://mars2d.cn/api/Map.html) 的 `token` 参数，SDK 不再内置天地图、高德、百度、Mapbox 的 key。改为在对应对象上显式传入：[TdtLayer](http://mars2d.cn/api/TdtLayer.html) 用 `key`；[MapboxLayer](http://mars2d.cn/api/MapboxLayer.html) 用 `accessToken`（也可写 `token`）；[QueryPOI](http://mars2d.cn/api/QueryPOI.html)、[QueryRoute](http://mars2d.cn/api/QueryRoute.html) 用 `key`（字符串或数组）。
+- 移除 `Util.isMarsOnline`、`Util.isLocalhost`、`Util.replaceOnlineUrlDomain`，[fetchJson](http://mars2d.cn/api/Util.html#.fetchJson)、[sendAjax](http://mars2d.cn/api/Util.html#.sendAjax) 不再在 `mars2d.cn`、`marsgis.cn` 域名下自动改写或代理请求地址；依赖该行为的项目请自行配置代理或改为直连。
+
+
+## 3.5.4 - 2026-12-01
+
+#### 修复 🔧
+- [Convert3DUtil](http://mars2d.cn/api/Convert3DUtil.html)：显式 `outline: false` 不再被 `outlineColor`、`outlineWidth` 覆盖；坐标为退化线或面（点重合、环不足 3 个点）时跳过并告警，不再生成空图形。
+- [Convert3DUtil.convertMap](http://mars2d.cn/api/Convert3DUtil.html#.convertMap)：Mars3D `layers` 中省略 `show` 的叠加图层按隐藏处理，与三维初始化时一致，不再被强制显示。
+
+#### 弃用 & API重构 🔒
+- `mars2d-esri` 在 ESM 下不再注入 `mars2d.esri`，请改用 `L.esri` 或 `import { esri } from "mars2d-esri"`；UMD 下仍在可扩展命名空间上挂载。插件包改用新的 [Util.registerModule](http://mars2d.cn/api/Util.html#.registerModule) 注册图层类，旧版主库会自动回退到直接挂载。
+
+
 ## 3.5.3 - 2026-11-29
 
 #### 新增 ⚡
